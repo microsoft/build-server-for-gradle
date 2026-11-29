@@ -13,6 +13,7 @@ import ch.epfl.scala.bsp4j.DependencyModulesParams;
 import ch.epfl.scala.bsp4j.DependencyModulesResult;
 import ch.epfl.scala.bsp4j.DependencySourcesParams;
 import ch.epfl.scala.bsp4j.DependencySourcesResult;
+import ch.epfl.scala.bsp4j.JavacOptionsParams;
 import ch.epfl.scala.bsp4j.LogMessageParams;
 import ch.epfl.scala.bsp4j.MavenDependencyModule;
 import ch.epfl.scala.bsp4j.MavenDependencyModuleArtifact;
@@ -40,8 +41,12 @@ import org.junit.jupiter.api.condition.DisabledIf;
 import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -1798,6 +1803,111 @@ class BuildTargetServiceIntegrationTest extends IntegrationTest {
 
     return false;
 
+  }
+
+  @Test
+  void testJavaDependencyOrder() {
+    // java-dependency-order declares dependencies org.example:libXX:N.0.P for N = 1..50 in
+    // order, with XX and P shuffled and major version N as order marker (declaration index).
+    withNewTestServer("java-dependency-order", (buildServer, client) -> {
+      WorkspaceBuildTargetsResult buildTargetsResult = buildServer.workspaceBuildTargets().join();
+      BuildTargetIdentifier btId = findTarget(buildTargetsResult.getTargets(),
+          "java-dependency-order [main]");
+      assertModuleDependencyOrder(buildServer, btId);
+    });
+  }
+
+  @Test
+  @DisabledIf(value = "isJava25OrLater",
+      disabledReason = "Android test uses Gradle 8.7"
+          + " whose Groovy does not support Java 25+")
+  void testAndroidDependencyOrder() {
+
+    // NOTE: Requires Android SDK to be configured via ANDROID_HOME property
+
+    // android-dependency-order declares dependencies org.example:libXX:N.0.P for N = 1..50 in
+    // order, with XX and P shuffled and major version N as order marker (declaration index).
+    withNewTestServer("android-dependency-order", (buildServer, client) -> {
+      WorkspaceBuildTargetsResult buildTargetsResult = buildServer.workspaceBuildTargets().join();
+      BuildTargetIdentifier btId = findTarget(buildTargetsResult.getTargets(),
+          "android-dependency-order [debug]");
+      assertModuleDependencyOrder(buildServer, btId);
+    });
+  }
+
+  @Test
+  void testJavaProjectDependencyOrder() {
+    // java-project-dependency-order declares project dependencies libXX-NN for NN = 01..50 in
+    // order, with XX shuffled and NN as order marker (declaration index).
+    withNewTestServer("java-project-dependency-order", (buildServer, client) -> {
+      WorkspaceBuildTargetsResult buildTargetsResult = buildServer.workspaceBuildTargets().join();
+      BuildTarget buildTarget = findBuildTarget(buildTargetsResult.getTargets(),
+          "java-project-dependency-order [main]");
+
+      Map<BuildTargetIdentifier, String> displayNames = buildTargetsResult.getTargets().stream()
+          .collect(Collectors.toMap(BuildTarget::getId, BuildTarget::getDisplayName));
+      List<Integer> dependencyIndexes = buildTarget.getDependencies().stream()
+          .map(id -> libraryIndex(displayNames.get(id)))
+          .collect(Collectors.toList());
+      assertEquals(EXPECTED_ORDER_MARKERS, dependencyIndexes,
+          "Build target dependencies are not in declaration order");
+
+      List<Integer> classpathIndexes = getJavacClasspath(buildServer, buildTarget.getId())
+          .stream()
+          .map(LIB_CLASSES_PATTERN::matcher)
+          .filter(Matcher::find)
+          .map(matcher -> Integer.parseInt(matcher.group(1)))
+          .collect(Collectors.toList());
+      assertEquals(EXPECTED_ORDER_MARKERS, classpathIndexes,
+          "Project output dirs on the javac classpath are not in declaration order");
+    });
+  }
+
+  private static final List<Integer> EXPECTED_ORDER_MARKERS =
+      IntStream.rangeClosed(1, 50).boxed().collect(Collectors.toUnmodifiableList());
+
+  private static final Pattern LIB_JAR_PATTERN =
+      Pattern.compile("/lib[A-Z]{2}-(\\d+)\\.0\\.\\d+\\.jar$");
+
+  private static final Pattern LIB_CLASSES_PATTERN =
+      Pattern.compile("/lib[A-Z]{2}-(\\d+)/build/classes/java/main$");
+
+  private static final Pattern LIB_PROJECT_PATTERN = Pattern.compile("^lib[A-Z]{2}-(\\d+) ");
+
+  private static void assertModuleDependencyOrder(TestServer buildServer,
+      BuildTargetIdentifier btId) {
+    List<Integer> moduleMajorVersions = buildServer
+        .buildTargetDependencyModules(new DependencyModulesParams(List.of(btId))).join()
+        .getItems().get(0).getModules().stream()
+        .filter(module -> module.getName().startsWith("lib"))
+        .map(module -> majorVersion(module.getVersion()))
+        .collect(Collectors.toList());
+    assertEquals(EXPECTED_ORDER_MARKERS, moduleMajorVersions,
+        "Dependency modules are not in declaration order");
+
+    List<Integer> classpathMajorVersions = getJavacClasspath(buildServer, btId).stream()
+        .map(LIB_JAR_PATTERN::matcher)
+        .filter(Matcher::find)
+        .map(matcher -> Integer.parseInt(matcher.group(1)))
+        .collect(Collectors.toList());
+    assertEquals(EXPECTED_ORDER_MARKERS, classpathMajorVersions,
+        "Jars on the javac classpath are not in declaration order");
+  }
+
+  private static List<String> getJavacClasspath(TestServer buildServer,
+      BuildTargetIdentifier btId) {
+    return buildServer.buildTargetJavacOptions(new JavacOptionsParams(List.of(btId))).join()
+        .getItems().get(0).getClasspath();
+  }
+
+  private static int majorVersion(String version) {
+    return Integer.parseInt(version.substring(0, version.indexOf('.')));
+  }
+
+  private static int libraryIndex(String displayName) {
+    Matcher matcher = LIB_PROJECT_PATTERN.matcher(displayName);
+    assertTrue(matcher.find(), "Unexpected build target name: " + displayName);
+    return Integer.parseInt(matcher.group(1));
   }
 
 }

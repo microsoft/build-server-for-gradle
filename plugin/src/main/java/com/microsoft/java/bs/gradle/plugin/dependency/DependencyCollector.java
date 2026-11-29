@@ -6,6 +6,7 @@ package com.microsoft.java.bs.gradle.plugin.dependency;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Objects;
@@ -76,7 +77,7 @@ public class DependencyCollector {
             .map(DependencyCollector::getFileDependency);
         return Stream.concat(dependencies, directDependencies)
           .filter(Objects::nonNull)
-          .collect(Collectors.toSet());
+          .collect(Collectors.toCollection(LinkedHashSet::new));
       } catch (GradleException ex) {
         // handle build with unresolvable dependencies e.g. missing repository
         return new HashSet<>();
@@ -89,7 +90,7 @@ public class DependencyCollector {
         .flatMap(configuration -> getConfigurationArtifacts(configuration).stream())
         .map(artifactResult -> getArtifact(project, artifactResult))
         .filter(Objects::nonNull)
-        .collect(Collectors.toSet());
+        .collect(Collectors.toCollection(LinkedHashSet::new));
     }
   }
 
