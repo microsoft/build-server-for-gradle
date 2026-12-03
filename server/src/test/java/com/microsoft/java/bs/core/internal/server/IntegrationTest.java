@@ -317,7 +317,7 @@ abstract class IntegrationTest {
     }
   }
 
-  protected static BuildTargetIdentifier findTarget(
+  protected static BuildTarget findBuildTarget(
       List<BuildTarget> targets,
       String displayName
   ) {
@@ -330,7 +330,14 @@ abstract class IntegrationTest {
           .collect(Collectors.toList());
       return "Target " + displayName + " not found in " + targetNames;
     });
-    return matchingTargets.get().getId();
+    return matchingTargets.get();
+  }
+
+  protected static BuildTargetIdentifier findTarget(
+      List<BuildTarget> targets,
+      String displayName
+  ) {
+    return findBuildTarget(targets, displayName).getId();
   }
 
 }

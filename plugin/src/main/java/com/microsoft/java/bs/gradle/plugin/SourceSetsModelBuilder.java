@@ -10,6 +10,7 @@ import java.net.URI;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
@@ -69,7 +70,7 @@ public class SourceSetsModelBuilder implements ToolingModelBuilder {
   private DefaultGradleSourceSet getSourceSet(Project project, SourceSet sourceSet) {
     DefaultGradleSourceSet gradleSourceSet = new DefaultGradleSourceSet();
     // dependencies are populated by the GradleSourceSetsAction.  Make sure not null.
-    gradleSourceSet.setBuildTargetDependencies(new HashSet<>());
+    gradleSourceSet.setBuildTargetDependencies(new LinkedHashSet<>());
     gradleSourceSet.setGradleVersion(project.getGradle().getGradleVersion());
     gradleSourceSet.setProjectName(project.getName());
     String projectPath = project.getPath();
@@ -261,7 +262,7 @@ public class SourceSetsModelBuilder implements ToolingModelBuilder {
       Set<GradleModuleDependency> filteredModuleDependencies = sourceSet.getModuleDependencies()
           .stream().filter(mod -> mod.getArtifacts()
               .stream().anyMatch(art -> !exclusionUris.contains(art.getUri())))
-          .collect(Collectors.toSet());
+          .collect(Collectors.toCollection(LinkedHashSet::new));
       if (sourceSet instanceof DefaultGradleSourceSet) {
         ((DefaultGradleSourceSet) sourceSet).setModuleDependencies(filteredModuleDependencies);
       }

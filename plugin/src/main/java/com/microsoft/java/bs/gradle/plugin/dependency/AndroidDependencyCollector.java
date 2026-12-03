@@ -22,7 +22,7 @@ import org.gradle.language.java.artifact.JavadocArtifact;
 
 import java.io.File;
 import java.lang.reflect.InvocationTargetException;
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Objects;
@@ -40,7 +40,7 @@ public class AndroidDependencyCollector {
    * Resolve and collect dependencies from an Android variant.
    */
   public static Set<GradleModuleDependency> getModuleDependencies(Project project, Object variant) {
-    Set<GradleModuleDependency> dependencies = new HashSet<>();
+    Set<GradleModuleDependency> dependencies = new LinkedHashSet<>();
 
     try {
       // Retrieve and process compile configuration
@@ -82,7 +82,7 @@ public class AndroidDependencyCollector {
         .stream()
         .map(artifactResult -> getArtifact(project, artifactResult))
         .filter(Objects::nonNull)
-        .collect(Collectors.toSet());
+        .collect(Collectors.toCollection(LinkedHashSet::new));
   }
 
   private static DefaultGradleModuleDependency getArtifact(
