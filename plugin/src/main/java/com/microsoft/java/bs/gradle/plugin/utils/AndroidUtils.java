@@ -28,6 +28,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Collection;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.LinkedList;
 import java.util.Map;
@@ -149,7 +150,7 @@ public class AndroidUtils {
     try {
 
       DefaultGradleSourceSet gradleSourceSet = new DefaultGradleSourceSet();
-      gradleSourceSet.setBuildTargetDependencies(new HashSet<>());
+      gradleSourceSet.setBuildTargetDependencies(new LinkedHashSet<>());
 
       gradleSourceSet.setGradleVersion(project.getGradle().getGradleVersion());
       gradleSourceSet.setProjectName(project.getName());
@@ -419,7 +420,7 @@ public class AndroidUtils {
   @SuppressWarnings("unchecked")
   private static void addClasspath(DefaultGradleSourceSet gradleSourceSet, Object variant) {
 
-    Set<File> classpathFiles = new HashSet<>();
+    Set<File> classpathFiles = new LinkedHashSet<>();
 
     try {
       Object compileConfig = invokeMethod(variant, "getCompileConfiguration");

@@ -22,6 +22,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -160,7 +161,7 @@ public class GetSourceSetsAction implements BuildAction<GradleSourceSets> {
     // match any classpath entries to other project's output dirs/jars to create dependencies.
     // replace classpath entries that reference jars with classes dirs.
     for (GradleSourceSet sourceSet : sourceSets) {
-      Set<BuildTargetDependency> dependencies = new HashSet<>();
+      Set<BuildTargetDependency> dependencies = new LinkedHashSet<>();
       Set<URI> dependencyOutputUris = new HashSet<>();
       List<File> classpath = new ArrayList<>();
       for (File file : sourceSet.getCompileClasspath()) {
@@ -203,7 +204,7 @@ public class GetSourceSetsAction implements BuildAction<GradleSourceSets> {
 
   static Set<GradleModuleDependency> removeBuildTargetArtifacts(
       Set<GradleModuleDependency> moduleDependencies, Set<URI> dependencyOutputUris) {
-    Set<GradleModuleDependency> filteredDependencies = new HashSet<>();
+    Set<GradleModuleDependency> filteredDependencies = new LinkedHashSet<>();
     for (GradleModuleDependency moduleDependency : moduleDependencies) {
       DefaultGradleModuleDependency filteredDependency =
           new DefaultGradleModuleDependency(moduleDependency);

@@ -1,0 +1,68 @@
+import java.util.jar.JarOutputStream
+import java.util.jar.Manifest
+
+pluginManagement {
+    repositories {
+        google {
+            content {
+                includeGroupByRegex("com\\.android.*")
+                includeGroupByRegex("com\\.google.*")
+                includeGroupByRegex("androidx.*")
+            }
+        }
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+def repoDir = new File(settingsDir, 'build/ordering-test-repo')
+
+def random = new Random(20261129L) // Fixed seed so that test fails deterministically
+def suffixes = ('A'..'Z').collectMany { a -> ('A'..'Z').collect { b -> a + b } }
+Collections.shuffle(suffixes, random)
+def patches = (1..99).toList()
+Collections.shuffle(patches, random)
+
+def coordinates = (1..50).collect { index ->
+    [artifact: 'lib' + suffixes[index - 1], version: "${index}.0.${patches[index - 1]}".toString()]
+}
+
+coordinates.each { coordinate ->
+    def moduleDir = new File(repoDir, "org/example/${coordinate.artifact}/${coordinate.version}")
+    def baseName = "${coordinate.artifact}-${coordinate.version}"
+    def pom = new File(moduleDir, "${baseName}.pom")
+    def jar = new File(moduleDir, "${baseName}.jar")
+    if (!pom.exists() || !jar.exists()) {
+        moduleDir.mkdirs()
+        pom.text = """\
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>org.example</groupId>
+  <artifactId>${coordinate.artifact}</artifactId>
+  <version>${coordinate.version}</version>
+</project>
+"""
+        def manifest = new Manifest()
+        manifest.mainAttributes.putValue('Manifest-Version', '1.0')
+        new JarOutputStream(jar.newOutputStream(), manifest).close()
+    }
+}
+
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        maven {
+            url = repoDir.toURI()
+            content {
+                includeGroup 'org.example'
+            }
+        }
+        google()
+        mavenCentral()
+    }
+}
+
+gradle.ext.orderTestCoordinates = coordinates
+
+rootProject.name = 'android-dependency-order'

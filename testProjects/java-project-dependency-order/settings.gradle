@@ -1,0 +1,24 @@
+rootProject.name = 'java-project-dependency-order'
+
+def random = new Random(20261129L) // Fixed seed so that test fails deterministically
+def suffixes = ('A'..'Z').collectMany { a -> ('A'..'Z').collect { b -> a + b } }
+Collections.shuffle(suffixes, random)
+
+def projectNames = (1..50).collect { index ->
+    String.format('lib%s-%02d', suffixes[index - 1], index)
+}
+
+projectNames.each { name ->
+    include(name)
+    // Subprojects have no sources, so keep their directories out of the source tree.
+    def projectDir = new File(settingsDir, "build/generated-projects/${name}")
+    projectDir.mkdirs()
+    project(":${name}").projectDir = projectDir
+}
+// The above generates the following (with X shuffled, and suffix number as order marker that the test can verify easily):
+// project(':libXX-01')
+// project(':libXX-02')
+// project('...')
+// project(':libXX-50')
+
+gradle.ext.libraryProjectNames = projectNames

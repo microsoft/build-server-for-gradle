@@ -4,6 +4,7 @@
 package com.microsoft.java.bs.gradle.model.impl;
 
 import java.io.File;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -89,9 +90,11 @@ public class DefaultGradleSourceSet implements GradleSourceSet {
     this.archiveOutputFiles = gradleSourceSet.getArchiveOutputFiles();
     this.compileClasspath = gradleSourceSet.getCompileClasspath();
     this.moduleDependencies = gradleSourceSet.getModuleDependencies().stream()
-        .map(DefaultGradleModuleDependency::new).collect(Collectors.toSet());
+        .map(DefaultGradleModuleDependency::new)
+        .collect(Collectors.toCollection(LinkedHashSet::new));
     this.buildTargetDependencies = gradleSourceSet.getBuildTargetDependencies().stream()
-        .map(DefaultBuildTargetDependency::new).collect(Collectors.toSet());
+        .map(DefaultBuildTargetDependency::new)
+        .collect(Collectors.toCollection(LinkedHashSet::new));
     this.hasTests = gradleSourceSet.hasTests();
     this.extensions = gradleSourceSet.getExtensions().entrySet().stream()
       .collect(Collectors.toMap(Map.Entry::getKey,

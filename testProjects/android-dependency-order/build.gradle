@@ -1,0 +1,29 @@
+plugins {
+    id 'com.android.application' version '8.5.1'
+}
+
+android {
+    namespace 'com.example.androiddependencyorder'
+    compileSdk 34
+
+    defaultConfig {
+        minSdk 26
+        targetSdk 34
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+}
+
+dependencies {
+    gradle.ext.orderTestCoordinates.each { coordinate ->
+        implementation("org.example:${coordinate.artifact}:${coordinate.version}")
+    }
+    // The above generates the following (with XX and P shuffled, and major version as order marker that the test can verify easily):
+    // implementation('org.example:libXX:1.0.P')
+    // implementation('org.example:libXX:2.0.P')
+    // implementation('...')
+    // implementation('org.example:libXX:50.0.P')
+}
